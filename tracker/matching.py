@@ -80,7 +80,11 @@ def find_candidates(imported: Transaction):
         external_id='', exclude_match=False,
     ).exclude(source=TxnSource.SIMPLEFIN).exclude(status=TxnStatus.RECONCILED)
     cands = list(base.filter(amount=imported.amount))
-    if imported.account.type == AccountType.CREDIT_CARD:
+    # Only a bank row that is itself a payment may take the opposite-sign leg: otherwise a
+    # same-sized purchase (-64.85 charge) swallows the payment leg (+64.85) and the real
+    # payment import is left behind as a stray positive.
+    if (imported.account.type == AccountType.CREDIT_CARD
+            and 'payment' in f'{imported.payee} {imported.memo}'.lower()):
         seen = {c.id for c in cands}
         cands += [c for c in base.filter(amount=-imported.amount, transfer_id__isnull=False)
                   if c.id not in seen]
