@@ -1481,6 +1481,18 @@ def networth(request):
     ytd_change = (yr[-1].net_worth - yr[0].net_worth) if len(yr) >= 2 else None
     ytd_pct = (float(ytd_change) / float(yr[0].net_worth) * 100) if ytd_change and yr[0].net_worth else None
 
+    # year-over-year change: January snapshot to next January; current year is YTD to latest snapshot
+    jan = {}
+    for s in snaps:
+        if s.snapshot_date.month == 1 and s.snapshot_date.year not in jan:
+            jan[s.snapshot_date.year] = s
+    yearly = []
+    for y in sorted(jan):
+        end = jan.get(y + 1) or (snaps[-1] if y == cur_year and snaps[-1] is not jan[y] else None)
+        if end:
+            yearly.append({'year': f'{y} YTD' if y == cur_year else str(y),
+                           'change': float(end.net_worth - jan[y].net_worth)})
+
     # live breakdown (sums to current net worth)
     active = list(Account.objects.filter(is_active=True))
     portfolio_now = sum((a.online_balance or Decimal('0') for a in active if a.in_portfolio), Decimal('0'))
@@ -1494,7 +1506,7 @@ def networth(request):
         'ytd_change': ytd_change, 'ytd_pct': ytd_pct, 'cur_year': cur_year,
         'current_nw': current_nw, 'today': timezone.now().date(),
         'portfolio_now': portfolio_now, 'property_now': property_now, 'other_now': other_now,
-        'snap_change': snap_change,
+        'snap_change': snap_change, 'yearly': yearly,
     })
 
 

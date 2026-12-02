@@ -71,6 +71,10 @@
   <h6 class="text-secondary text-uppercase small fw-bold mb-2">Monthly Change ($)</h6>
   <canvas id="nwchg" height="90"></canvas>
 </div></div>
+<div class="card mb-4"><div class="card-body">
+  <h6 class="text-secondary text-uppercase small fw-bold mb-2">Yearly Change ($, January to January)</h6>
+  <canvas id="nwyr" height="90"></canvas>
+</div></div>
 
 <div class="card table-card">
   <table class="table table-hover">
@@ -129,6 +133,7 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 {{ chart|json_script:"nw-data" }}
+{{ yearly|json_script:"nw-yearly" }}
 <script>
   const d = JSON.parse(document.getElementById('nw-data').textContent);
   const fmt = s => { const [y,m] = s.split('-'); return new Date(y, m-1).toLocaleString('en-US',{month:'short',year:'numeric'}); };
@@ -145,6 +150,15 @@
     data: { labels: chg.map(x => fmt(x.date)), datasets: [{ label: 'Monthly change', data: chg.map(x => x.change),
       backgroundColor: chg.map(x => x.change >= 0 ? 'rgba(14,159,110,.7)' : 'rgba(225,29,72,.7)'),
       borderColor: chg.map(x => x.change >= 0 ? '#0e9f6e' : '#e11d48'), borderWidth: 1 }] },
+    options: { plugins: { legend: { display: false } },
+      scales: { y: { ticks: { callback: v => '$' + (v/1000).toLocaleString() + 'k' } } } }
+  });
+  const yr = JSON.parse(document.getElementById('nw-yearly').textContent);
+  if (yr.length) new Chart(document.getElementById('nwyr'), {
+    type: 'bar',
+    data: { labels: yr.map(x => x.year), datasets: [{ label: 'Yearly change', data: yr.map(x => x.change),
+      backgroundColor: yr.map(x => x.change >= 0 ? 'rgba(14,159,110,.7)' : 'rgba(225,29,72,.7)'),
+      borderColor: yr.map(x => x.change >= 0 ? '#0e9f6e' : '#e11d48'), borderWidth: 1 }] },
     options: { plugins: { legend: { display: false } },
       scales: { y: { ticks: { callback: v => '$' + (v/1000).toLocaleString() + 'k' } } } }
   });
